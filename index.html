@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum Circuit Simulator — try quantum ideas in your browser</title>
+<meta name="description" content="Build small quantum circuits, see the chances of each answer, and measure. Free, in your browser, beginner friendly.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<header class="hero">
+  <div class="coin-wrap" aria-hidden="true">
+    <div class="coin" id="heroCoin">
+      <div class="coin-face coin-front">0</div>
+      <div class="coin-face coin-back">1</div>
+    </div>
+    <div class="coin-shadow"></div>
+  </div>
+  <div class="hero-text">
+    <h1>Quantum Circuit Simulator</h1>
+    <p class="tagline">A normal bit is a coin on a table: <strong>0 or 1</strong>.<br>
+    A <strong>qubit</strong> is a coin still spinning: <strong>0 and 1 together</strong>, until you measure it.</p>
+    <p class="hero-sub">Tap an example below, see the chances, then measure. No sign-up, nothing to install.</p>
+  </div>
+</header>
+
+<nav class="guide" aria-label="How it works">
+  <div class="guide-step"><span class="guide-num">1</span><div><strong>Pick an example</strong><small>or add your own gates</small></div></div>
+  <div class="guide-arrow" aria-hidden="true">→</div>
+  <div class="guide-step"><span class="guide-num">2</span><div><strong>See the chances</strong><small>big bars = likely answers</small></div></div>
+  <div class="guide-arrow" aria-hidden="true">→</div>
+  <div class="guide-step"><span class="guide-num">3</span><div><strong>Measure</strong><small>spin stops, one answer wins</small></div></div>
+</nav>
+
+<main>
+  <!-- STEP 1 -->
+  <section class="card" id="builder">
+    <h2><span class="step-badge">1</span> Build your circuit</h2>
+    <p class="simple">A circuit is just a list of steps (called <em>gates</em>) done to spinning coins (qubits). Start with a ready example:</p>
+
+    <div class="chip-row" id="presetChips" role="group" aria-label="Ready examples, one tap">
+      <button type="button" class="chip preset-chip" data-preset="bell"
+        data-tip="Two coins linked together. Measure one, you instantly know the other. This is entanglement."
+        title="Two coins linked together (entanglement)">🪙🪙 Bell state <small>linked coins</small></button>
+      <button type="button" class="chip preset-chip" data-preset="ghz"
+        data-tip="Three coins all linked: all 0 or all 1, never mixed."
+        title="Three coins all linked">🪙🪙🪙 GHZ <small>3 linked coins</small></button>
+      <button type="button" class="chip preset-chip" data-preset="qft"
+        data-tip="Quantum Fourier Transform: spreads one answer into all answers equally. Used inside big quantum algorithms."
+        title="Spreads answers evenly (QFT)">🌊 QFT <small>spread evenly</small></button>
+      <button type="button" class="chip preset-chip" data-preset="teleportation"
+        data-tip="Moves a qubit state from one coin to another using a linked pair. No coin physically travels."
+        title="Move a state to another qubit">✨ Teleportation <small>move a state</small></button>
+      <button type="button" class="chip preset-chip" data-preset="empty"
+        data-tip="Start clean with coins showing 0. Add gates yourself below."
+        title="Start clean">🧹 Start empty</button>
+    </div>
+    <p id="presetInfo" class="info" role="status"></p>
+
+    <div class="row">
+      <label>How many coins (qubits)?
+        <select id="numQubits" data-tip="More coins = more possible answers. 2 coins = 4 answers, 5 coins = 32 answers.">
+          <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+      </label>
+      <button id="clearCircuit" class="danger" type="button"
+        data-tip="Remove all gates. Coins go back to 0.">Clear all gates</button>
+    </div>
+
+    <h3>Add a gate <span class="h3-sub">(one step)</span></h3>
+    <p class="simple">Tap a gate, pick which coin, then press <strong>Add gate</strong>. Hover or long-press a gate to see what it does.</p>
+    <div class="chip-row" id="gateChips" role="group" aria-label="Choose a gate"></div>
+
+    <div class="row gate-controls">
+      <label>Gate
+        <select id="gate">
+          <optgroup label="One coin">
+            <option>H</option><option>X</option><option>Y</option><option>Z</option>
+            <option>S</option><option>T</option>
+            <option>RX</option><option>RY</option><option>RZ</option>
+          </optgroup>
+          <optgroup label="Two coins">
+            <option>CNOT</option><option>CZ</option><option>SWAP</option><option>CP</option>
+          </optgroup>
+        </select>
+      </label>
+      <label id="controlWrap" hidden>Control coin
+        <select id="control" data-tip="This coin decides: the gate only acts if this coin is 1."></select>
+      </label>
+      <label>On coin
+        <select id="target" data-tip="The coin the gate acts on."></select>
+      </label>
+      <label id="secondWrap" hidden>Swap with coin
+        <select id="second"></select>
+      </label>
+      <label id="angleWrap" hidden>Turn angle (degrees)
+        <input id="angle" type="number" value="90" step="15">
+      </label>
+      <button id="addGate" class="primary big-btn" type="button">＋ Add gate</button>
+    </div>
+    <p id="gateMeaning" class="gate-meaning" role="status"></p>
+
+    <h3>Your circuit</h3>
+    <p class="simple">Read left to right. Each row is one coin. Each box is one step.</p>
+    <div id="circuitView" class="circuit" aria-label="Circuit diagram"></div>
+    <ol id="stepList" class="steps"></ol>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="card">
+    <h2><span class="step-badge">2</span> Chances of each answer</h2>
+    <p id="probSummary" class="summary" role="status"></p>
+    <div id="probChart"></div>
+    <p class="simple">Longer bar = more likely when you measure. Bars that are missing (0%) can never happen — that is the quantum trick.</p>
+    <details>
+      <summary>Advanced numbers (state vector)</summary>
+      <div id="stateTable" class="table-scroll"></div>
+    </details>
+  </section>
+
+  <!-- QUBITS -->
+  <section class="card">
+    <h2>Each coin on its own</h2>
+    <p class="simple">Spinning coin = both answers possible. Still coin = answer is fixed.
+    If a coin is linked to another, it has no fixed answer alone — that is normal.</p>
+    <div id="blochCards" class="qubit-cards"></div>
+    <details>
+      <summary>Advanced numbers (Bloch sphere x, y, z)</summary>
+      <p class="hint">x, y, z are expectation values. Length |r| = 1 means a pure single-qubit
+         state; |r| &lt; 1 means the qubit is entangled with the others.</p>
+      <div id="blochTable" class="table-scroll"></div>
+    </details>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="card">
+    <h2><span class="step-badge">3</span> Measure</h2>
+    <p class="simple">Measuring stops the spin. One answer wins, chosen by the chances above.
+    Try many times to see the pattern — like flipping a coin 1,000 times.</p>
+    <div class="row">
+      <label>How many tries (shots)?
+        <input id="shots" type="number" value="1024" min="1" max="100000">
+      </label>
+      <button id="measure" class="primary big-btn" type="button">🎲 Measure now</button>
+    </div>
+    <div id="measureChart"></div>
+    <p id="measureSummary" class="summary" role="status"></p>
+  </section>
+
+  <!-- SAVE -->
+  <section class="card">
+    <h2>Save or share your circuit</h2>
+    <p class="simple">Download it as a file, copy it, or paste a saved circuit back in.</p>
+    <div class="row">
+      <button id="exportJson" type="button">⬇ Download file</button>
+      <button id="copyJson" type="button">📋 Copy</button>
+      <button id="importJson" type="button">⬆ Load from box below</button>
+    </div>
+    <textarea id="jsonBox" rows="8" spellcheck="false" aria-label="Circuit JSON"
+      placeholder='{"name":"quantum-circuit","version":1,"numQubits":2,"operations":[...]}'></textarea>
+    <p id="status" class="info" role="status"></p>
+  </section>
+</main>
+
+<footer>
+  <p>Learning project: exact simulation of ideal (noise-free) gates on a normal computer.
+  Real quantum hardware has noise and error correction — this simulator does not model those.</p>
+</footer>
+
+<script src="quantum.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
